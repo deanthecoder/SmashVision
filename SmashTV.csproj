@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>SmashVision</AssemblyName>
+    <RootNamespace>SmashTV</RootNamespace>
+    <ApplicationIcon>Resources/Art/SmashTV.ico</ApplicationIcon>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <DefaultItemExcludes>$(DefaultItemExcludes);DTC.Core/**;Installer/**;dist/**;Browser/**</DefaultItemExcludes>
+    <Version>0.1</Version>
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+    <FileVersion>0.1.0.0</FileVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="DTC.Core/DTC.Core.Gaming/DTC.Core.Gaming.csproj" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.3" />
+    <GameArt Include="SmashVision.png" />
+    <GameArt Include="Arena.sprite;Player.sprite;Grunts.sprite;Heavies.sprite;Tanks.sprite;Boss.sprite;Pickups.sprite" />
+    <EmbeddedResource Include="$(ApplicationIcon)" LogicalName="SmashTV.ico" />
+    <GameSound Include="tally.wav;tallylock.wav;clatter1.wav;reload.wav;upgrade.wav" />
+    <GameSound Include="helper.wav;swarm.wav;dronefire.wav" />
+    <GameSound Include="host-live.wav;host-contestant.wav;host-welcome.wav;host-fresh.wav" />
+    <GameSound Include="host-prizes.wav;host-dollar.wav;host-wild.wav;host-guest.wav;host-showbiz.wav;host-champion.wav" />
+    <GameSound Include="host-winnings.wav;host-insurance.wav;host-cleanup.wav;host-break.wav" />
+    <GameSound Include="spray.wav;pierce.wav;ricochet.wav;bank.wav;pod.wav;seeker.wav;armour.wav" />
+    <GameSound Include="factory.wav;discharge.wav;squelch0.wav;blast.wav;pickup.wav;kaching.wav;relay.wav;playerdeath.wav;clear.wav;turretshot.wav;grenade.wav;impact.wav;applause.wav;roar.wav;cheer.wav" />
+    <Content Include="@(GameArt->'Resources/Art/%(Identity)');@(GameSound->'Resources/Sfx/%(Identity)')" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="CheckResources" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('%(Content.Identity)')" Text="Missing local game resource: %(Content.Identity)" />
+  </Target>
+</Project>

@@ -1,0 +1,35 @@
+{
+  "ProductName": "SmashVision",
+  "CompanyName": "Dean Edis (DeanTheCoder)",
+  "PublisherUrl": "https://github.com/deanthecoder/SmashVision",
+  "BundleIdentifier": "com.deanthecoder.smashvision",
+  "Executable": "SmashVision",
+  "Project": "SmashTV.csproj",
+  "Version": "0.1",
+  "PublishArgs": [
+    "-c",
+    "Release",
+    "--self-contained",
+    "true"
+  ],
+  "Win": {
+    "InnoScript": "Installer/templates/inno.iss",
+    "IconIco": "Resources/Art/SmashTV.ico",
+    "GUID": "{F91EFAC4-BC41-4BD8-BD0F-723961CF660D}",
+    "RuntimeIdentifier": "win-x64",
+    "InstallOpenAL": false,
+    "PortableZip": true,
+    "ShowRunOnStartupTask": false
+  },
+  "Linux": {
+    "RuntimeIdentifiers": ["linux-x64"]
+  },
+  "Mac": {
+    "RuntimeIdentifiers": [
+      "osx-arm64",
+      "osx-x64"
+    ],
+    "IconIcns": "Resources/Art/SmashVision.icns",
+    "InfoPlist": "Installer/templates/Info.plist"
+  }
+}

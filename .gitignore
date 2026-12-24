@@ -1,0 +1,20 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+/dist/
+.DS_Store
+
+# Only distribute the finished game assets.
+/Resources/Art/*
+!/Resources/Art/*.sprite
+!/Resources/Art/SmashVision.png
+!/Resources/Art/SmashTV.ico
+!/Resources/Art/SmashVision.icns
+/Resources/Sfx/*
+!/Resources/Sfx/*.wav
+
+# Local artwork and sound masters
+/Tools/Art/
+/Tools/Sfx/

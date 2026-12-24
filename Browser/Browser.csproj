@@ -16,7 +16,7 @@
     <Compile Include="$(Gaming)/Audio/MusicTrack.cs;$(Gaming)/IGameSession.cs;$(Gaming)/Input/IGamepadAim.cs" />
     <SpritePack Include="../Resources/Art/*.sprite" />
     <EmbeddedResource Include="@(SpritePack->'$(IntermediateOutputPath)sprites/%(Filename)%(Extension)')" LogicalName="%(Filename)%(Extension)" />
-    <Content Include="../Resources/Art/SmashVision.png;../Resources/Art/SmashTV.ico" Link="wwwroot/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../Resources/Art/SmashVision.png;../Resources/Art/Coffee.png;../Resources/Art/SmashTV.ico" Link="wwwroot/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../Resources/Sfx/*.wav" Link="wwwroot/Sounds/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- The browser runtime has no BrotliStream. Expand only the local build intermediates. -->

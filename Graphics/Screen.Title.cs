@@ -17,6 +17,8 @@ using SkiaSharp;
 
 namespace SmashTV;
 
+internal enum TitleChoice { Start, About, Back, Coffee }
+
 internal sealed partial class Screen
 {
     public const double RackTime = 1.3;
@@ -47,7 +49,21 @@ internal sealed partial class Screen
         return point.X < SelectorX ? -1 : 1;
     }
 
-    public void DrawTitle(Difficulty setting, Vector2? cursor, float time)
+    public static TitleChoice? TitleButton(Vector2 point, bool showingAbout)
+    {
+        if (showingAbout)
+        {
+            if (point is { X: >= 76 and < 140, Y: >= 191 and < 211 }) return TitleChoice.Back;
+            if (point is { X: >= 240 and < 324, Y: >= 89 and < 187 } or
+                { X: >= 158 and < 324, Y: >= 191 and < 211 }) return TitleChoice.Coffee;
+            return null;
+        }
+        if (point is { X: >= 316 and < 389, Y: >= 222 and < 245 }) return TitleChoice.About;
+        if (point is { X: >= 10 and < 191, Y: >= 222 and < 245 }) return TitleChoice.Start;
+        return null;
+    }
+
+    public void DrawTitle(Difficulty setting, Vector2? cursor, float time, TitleChoice choice = TitleChoice.Start)
     {
         var p = m_panel;
         m_title ??= LoadTitle();
@@ -55,6 +71,13 @@ internal sealed partial class Screen
         StudioLights(p, time);
         LogoGlint(p, time);
         DrawTagline(p, time - StampTime);
+        if (choice is TitleChoice.Back or TitleChoice.Coffee)
+        {
+            p.Pixels.CopyTo(Frame, 0);
+            DrawAbout(choice);
+            DrawCursor(cursor);
+            return;
+        }
         const int orange = 0xff9c47;
         p.Text(SelectorX - 24, SelectorY - 24, "DIFFICULTY", 1, Label);
         for (int side = -1; side <= 1; side += 2)
@@ -64,8 +87,9 @@ internal sealed partial class Screen
         int hover = cursor.HasValue ? DifficultyButton(cursor.Value) : 0;
         for (int side = -1; side <= 1; side += 2)
             Arrow(SelectorX + side * (SelectorHalfWidth - 10), SelectorY, side, hover == side ? White : orange);
-        Arrow(SelectorX - 78, 234, 1, orange);
-        p.Text(SelectorX - 65, 227, "START GAME", 3, orange);
+        if (choice == TitleChoice.Start) Arrow(SelectorX - 78, 234, 1, orange);
+        p.Text(SelectorX - 65, 227, "START GAME", 3, choice == TitleChoice.Start ? orange : White);
+        MenuButton(316, 222, 73, 23, "ABOUT", choice == TitleChoice.About);
         CopyTitle(p.Pixels, time - StampTime);
         DrawCursor(cursor);
 
@@ -74,6 +98,58 @@ internal sealed partial class Screen
             for (int i = 0; i < 4; i++)
                 p.Rect(x + direction * (3 - i * 2), y - i * 2, 2, i * 4 + 2, color);
         }
+    }
+
+    private const int CodeSize = 74; // Two pixels per QR module, including the quiet zone.
+    private int[] m_coffee;
+    private static readonly PixelFont Punctuation = new(4, 5, "!.", [0x44404, 0x00004]);
+
+    private static int[] LoadCoffee()
+    {
+#if BROWSER
+        return BrowserGame.Image("coffee", CodeSize, CodeSize);
+#else
+        using var source = SKBitmap.Decode(Artwork.PathFor("Coffee.png"));
+        using var scaled = source.Resize(new SKImageInfo(CodeSize, CodeSize, SKColorType.Bgra8888, SKAlphaType.Opaque),
+            SKFilterQuality.None);
+        var pixels = new int[CodeSize * CodeSize];
+        Marshal.Copy(scaled.GetPixels(), pixels, 0, pixels.Length);
+        return pixels;
+#endif
+    }
+
+    private void DrawAbout(TitleChoice choice)
+    {
+        Panel(40, 176, 2);
+        var p = m_panel;
+        p.Text(85, 50, "SMASHVISION", 1, Ice);
+        p.Text(85, 62, "THANKS FOR PLAYING", 2, White);
+        p.Text(265, 62, "!", 2, Amber, font: Punctuation);
+        p.Text(85, 97, "I HOPE YOU HAVE", 2, Label);
+        p.Text(85, 113, "AS MUCH FUN", 2, Label);
+        p.Text(85, 129, "PLAYING THIS AS", 2, Label);
+        p.Text(85, 145, "I HAD MAKING IT", 2, Label);
+        p.Text(85, 168, "- DEANTHECODER", 2, Amber);
+
+        m_coffee ??= LoadCoffee();
+        for (int y = 0; y < CodeSize; y++)
+            Array.Copy(m_coffee, y * CodeSize, p.Pixels, (93 + y) * Width + 244, CodeSize);
+        int link = choice == TitleChoice.Coffee ? Amber : Ice;
+        p.Text(244, 174, "BUY ME A COFFEE", 1, link);
+        MenuButton(76, 191, 64, 20, "BACK", choice == TitleChoice.Back);
+        p.Text(169, 199, "BUYMEACOFFEE COM/DEANTHECODER", 1, link);
+        p.Text(229, 199, ".", 1, link, font: Punctuation);
+        if (choice == TitleChoice.Coffee) p.Rect(169, 206, 144, 1, link);
+        p.Pixels.CopyTo(Frame, 0);
+    }
+
+    private void MenuButton(int x, int y, int width, int height, string label, bool selected)
+    {
+        int edge = selected ? Amber : 0x8195a9;
+        m_panel.Rect(x, y, width, height, edge);
+        m_panel.Rect(x + 1, y + 1, width - 2, height - 2, selected ? 0x422b13 : 0x111b27);
+        int w = PixelFont.Default.MeasureText(label, 2).Width;
+        m_panel.Text(x + (width - w + 2) / 2, y + (height - 10) / 2, label, 2, selected ? Amber : White);
     }
 
     private static void LogoGlint(PixelSurface p, float time)

@@ -11,6 +11,9 @@
 using System.Numerics;
 using Avalonia.Input;
 using DTC.Core.Gaming;
+#if !BROWSER
+using DTC.Core.Extensions;
+#endif
 
 namespace SmashTV;
 
@@ -34,6 +37,8 @@ internal sealed class Session : IGameSession, IGamepadAim
     private bool? m_quit;
     private bool m_wasPaused;
     private Difficulty m_selection = Difficulty.Default;
+    private TitleChoice m_titleChoice;
+    private bool ShowingAbout => m_titleChoice is TitleChoice.Back or TitleChoice.Coffee;
     private double m_titleTime, m_idleTime, m_attractTime;
     private const double ScoresAfter = 10, DemoAfter = ScoresAfter + 6;
     private bool TitleScores => m_ready && m_idleTime >= ScoresAfter;
@@ -140,9 +145,21 @@ internal sealed class Session : IGameSession, IGamepadAim
             Pause(true);
             return;
         }
-        if (m_ready && key is Key.Left or Key.Right or Key.A or Key.D)
+        if (m_ready)
         {
-            ChangeDifficulty(key is Key.Left or Key.A ? -1 : 1);
+            if (m_melt != null) return;
+            m_cursor = null;
+            if (key is Key.Enter or Key.Space or Key.LeftCtrl) ChooseTitle(m_titleChoice);
+            else if (ShowingAbout)
+            {
+                if (key is Key.Escape or Key.Back) ChooseTitle(TitleChoice.Back);
+                else if (key is Key.Left or Key.A) m_titleChoice = TitleChoice.Back;
+                else if (key is Key.Right or Key.D) m_titleChoice = TitleChoice.Coffee;
+            }
+            else if (key is Key.Up or Key.Down or Key.W or Key.S)
+                m_titleChoice = m_titleChoice == TitleChoice.Start ? TitleChoice.About : TitleChoice.Start;
+            else if (key is Key.Left or Key.Right or Key.A or Key.D)
+                ChangeDifficulty(key is Key.Left or Key.A ? -1 : 1);
             return;
         }
         if (key == Key.P)
@@ -165,7 +182,7 @@ internal sealed class Session : IGameSession, IGamepadAim
         if (buttons == m_keys && key is Key.Left or Key.Right or Key.Up or Key.Down)
         {
             m_cursor = null;
-            if (m_report != null || m_ready) Confirm();
+            if (m_report != null) Confirm();
         }
     }
 
@@ -214,8 +231,34 @@ internal sealed class Session : IGameSession, IGamepadAim
         ReturnToMenu();
     }
 
+    private void ChooseTitle(TitleChoice button)
+    {
+        switch (button)
+        {
+            case TitleChoice.Start:
+                StartGame(false);
+                break;
+            case TitleChoice.About:
+                m_titleChoice = TitleChoice.Back;
+                break;
+            case TitleChoice.Back:
+                m_titleChoice = TitleChoice.Start;
+                break;
+            case TitleChoice.Coffee:
+                const string url = "https://buymeacoffee.com/deanthecoder";
+#if BROWSER
+                BrowserGame.OpenCoffee(url);
+#else
+                try { new Uri(url).Open(); }
+                catch (System.ComponentModel.Win32Exception) { /* No browser. The QR code stays visible. */ }
+#endif
+                break;
+        }
+    }
+
     private void ChangeDifficulty(int delta)
     {
+        m_titleChoice = TitleChoice.Start;
         var settings = Difficulty.Settings;
         int index = (Array.IndexOf(settings, m_selection) + delta + settings.Length) % settings.Length;
         m_selection = settings[index];
@@ -276,6 +319,7 @@ internal sealed class Session : IGameSession, IGamepadAim
         m_station = null;
         m_attract = null;
         m_titleTime = m_idleTime = 0;
+        m_titleChoice = TitleChoice.Start;
         m_ready = true;
     }
 
@@ -287,7 +331,7 @@ internal sealed class Session : IGameSession, IGamepadAim
             m_report.Skip();
             return;
         }
-        if (m_ready) StartGame(false);
+        if (m_ready) ChooseTitle(m_titleChoice);
         else if (m_scores.IsEditing) m_game.Play(m_scores.Confirm() ? "tallylock" : "tally");
         else if (m_game.State == Phase.Over) m_game.Continue();
         else if (m_game.State == Phase.Won) ReturnToMenu();
@@ -321,6 +365,25 @@ internal sealed class Session : IGameSession, IGamepadAim
             return;
         }
         if (position != m_cursor) m_idleTime = 0;
+        if (m_ready)
+        {
+            bool click = !m_pressed && pressed;
+            m_pressed = pressed;
+            m_cursor = position;
+            if (m_melt != null || position is not { } pointer) return;
+            if (Screen.TitleButton(pointer, ShowingAbout) is { } button)
+            {
+                m_titleChoice = button;
+                if (click) ChooseTitle(button);
+            }
+            else if (click && !ShowingAbout)
+            {
+                int delta = Screen.DifficultyButton(pointer);
+                if (delta != 0) ChangeDifficulty(delta);
+                else StartGame(false);
+            }
+            return;
+        }
         if (m_station != null && !m_paused && m_melt == null && position is { } point)
         {
             if (Screen.UpgradeButton(point) is { } option && m_game.CanUpgrade(option))
@@ -334,18 +397,13 @@ internal sealed class Session : IGameSession, IGamepadAim
             return;
         }
         m_cursor = position;
-        if (!m_pressed && pressed && !InterruptAttract())
-        {
-            int delta = m_ready && position.HasValue ? Screen.DifficultyButton(position.Value) : 0;
-            if (delta != 0) ChangeDifficulty(delta);
-            else Confirm();
-        }
+        if (!m_pressed && pressed && !InterruptAttract()) Confirm();
         m_pressed = pressed;
     }
 
     public void SetGamepadAim(Vector2 direction)
     {
-        if (m_stick == Vector2.Zero && direction != Vector2.Zero && !InterruptAttract() && (m_ready || m_report != null))
+        if (m_stick == Vector2.Zero && direction != Vector2.Zero && !InterruptAttract() && !ShowingAbout && (m_ready || m_report != null))
             Confirm();
         m_stick = direction;
         if (direction == Vector2.Zero) return;
@@ -382,7 +440,7 @@ internal sealed class Session : IGameSession, IGamepadAim
             m_titleTime += elapsed;
             if (m_melt == null)
             {
-                if (!m_pressed && m_keys.Count == 0 && m_pad.Count == 0 && m_stick == Vector2.Zero)
+                if (!ShowingAbout && !m_pressed && m_keys.Count == 0 && m_pad.Count == 0 && m_stick == Vector2.Zero)
                     m_idleTime += elapsed;
                 if (m_idleTime >= DemoAfter) StartGame(true);
                 return;
@@ -483,7 +541,7 @@ internal sealed class Session : IGameSession, IGamepadAim
 
     private void DrawFrame()
     {
-        if (m_ready) m_screen.DrawTitle(m_selection, TitleScores ? null : m_cursor, (float)m_titleTime);
+        if (m_ready) m_screen.DrawTitle(m_selection, TitleScores ? null : m_cursor, (float)m_titleTime, m_titleChoice);
         else m_screen.Draw(m_game, m_paused && !m_quit.HasValue, m_attract == null && !m_quit.HasValue ? m_cursor : null);
         if (TitleScores || EndScores)
         {

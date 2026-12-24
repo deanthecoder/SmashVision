@@ -20,9 +20,11 @@ const frame = ctx.createImageData(width, height);
 const output = new Uint32Array(frame.data.buffer);
 const title = new Image();
 title.src = './SmashVision.png';
+const coffee = new Image();
+coffee.src = './Coffee.png';
 let runtime;
 
-// The desktop version uses Skia for these two layers. The animation runs in C# on both platforms.
+// The desktop version uses Skia for these layers. The animation runs in C# on both platforms.
 function image(name, address, w, h) {
     const surface = document.createElement('canvas');
     surface.width = w;
@@ -31,6 +33,9 @@ function image(name, address, w, h) {
     if (name === 'title') {
         c.imageSmoothingQuality = 'high';
         c.drawImage(title, 0, 0, 420, height);
+    } else if (name === 'coffee') {
+        c.imageSmoothingEnabled = false;
+        c.drawImage(coffee, 0, 0, w, h);
     } else {
         c.translate(2,52);
         c.rotate(-14 * Math.PI / 180);
@@ -62,8 +67,10 @@ function fail(error) {
 }
 
 async function init() {
-    [runtime] = await Promise.all([dotnet.create(), title.decode()]);
-    runtime.setModuleImports('host', {...audio, image});
+    [runtime] = await Promise.all([dotnet.create(), title.decode(), coffee.decode()]);
+    runtime.setModuleImports('host', {...audio, image,
+        openCoffee: url => { window.open(url, '_blank', 'noopener,noreferrer'); }
+    });
     const game = (await runtime.getAssemblyExports('Browser.dll')).SmashTV.BrowserGame;
     game.Start();
     const poll = controls(game, canvas);

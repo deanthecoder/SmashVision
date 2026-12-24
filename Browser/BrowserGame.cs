@@ -26,6 +26,9 @@ internal static partial class BrowserGame
     [JSImport("image", "host")]
     private static partial void ReadImage(string name, int address, int width, int height);
 
+    [JSImport("openCoffee", "host")]
+    public static partial void OpenCoffee(string url);
+
     public static unsafe int[] Image(string name, int width, int height)
     {
         var pixels = new int[width * height];

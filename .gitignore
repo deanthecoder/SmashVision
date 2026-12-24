@@ -10,6 +10,7 @@ obj/
 /Resources/Art/*
 !/Resources/Art/*.sprite
 !/Resources/Art/SmashVision.png
+!/Resources/Art/Coffee.png
 !/Resources/Art/SmashTV.ico
 !/Resources/Art/SmashVision.icns
 /Resources/Sfx/*

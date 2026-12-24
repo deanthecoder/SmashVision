@@ -9,17 +9,22 @@
 // THE SOFTWARE IS PROVIDED AS IS, WITHOUT WARRANTY OF ANY KIND.
 
 using DTC.Core.Gaming;
+#if !BROWSER
 using SkiaSharp;
+#endif
 
 namespace SmashTV;
 
 internal sealed partial class Screen
 {
     private const int CaptionWidth = 164, CaptionHeight = 56, PunchlineX = 97;
-    private SKColor[] m_caption;
+    private int[] m_caption;
 
-    private static SKColor[] MakeTagline()
+    private static int[] MakeTagline()
     {
+#if BROWSER
+        return BrowserGame.Image("tagline", CaptionWidth, CaptionHeight);
+#else
         using var bitmap = new SKBitmap(CaptionWidth, CaptionHeight);
         using var canvas = new SKCanvas(bitmap);
         canvas.Clear(SKColors.Transparent);
@@ -29,7 +34,7 @@ internal sealed partial class Screen
         using var paint = new SKPaint { IsAntialias = true, Typeface = face, TextSize = 12, SubpixelText = true };
         Draw("YOU'RE LIVE.", 0, 93, new SKColor(224, 238, 255));
         Draw("FOR NOW.", 100, 62, new SKColor(255, 163, 69));
-        return bitmap.Pixels;
+        return Array.ConvertAll(bitmap.Pixels, ink => (int)(uint)ink);
 
         void Draw(string text, float x, float width, SKColor ink)
         {
@@ -43,6 +48,7 @@ internal sealed partial class Screen
                 x += paint.MeasureText(c.ToString()) + spacing;
             }
         }
+#endif
     }
 
     private void DrawTagline(PixelSurface p, float age)
@@ -54,10 +60,11 @@ internal sealed partial class Screen
         for (int x = 0; x < CaptionWidth; x++)
         {
             var ink = m_caption[y * CaptionWidth + x];
-            if (ink.Alpha == 0) continue;
+            int alpha = ink >>> 24;
+            if (alpha == 0) continue;
             ref int pixel = ref p.Pixels[(122 + y) * Width + 42 + x];
             float opacity = x < PunchlineX ? lead : punchline;
-            pixel = Blend(pixel, (int)(uint)ink, (int)(opacity * ink.Alpha));
+            pixel = Blend(pixel, ink, (int)(opacity * alpha));
         }
     }
 

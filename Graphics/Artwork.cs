@@ -37,6 +37,9 @@ internal sealed class Artwork
     // dimensions, signed pivot and one or two tightly packed BGRA pixel planes.
     private void Load(string name)
     {
+#if BROWSER
+        using var data = typeof(Artwork).Assembly.GetManifestResourceStream(name) ?? throw new FileNotFoundException(name);
+#else
         using var file = File.OpenRead(PathFor(name));
         Span<byte> signature = stackalloc byte[4];
         file.ReadExactly(signature);
@@ -44,6 +47,7 @@ internal sealed class Artwork
             throw new InvalidDataException($"Unknown sprite format in {name}.");
 
         using var data = new BrotliStream(file, CompressionMode.Decompress);
+#endif
         using var reader = new BinaryReader(data);
         int count = reader.ReadUInt16();
         for (int i = 0; i < count; i++)

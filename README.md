@@ -1,7 +1,8 @@
 <p>
-  <a href="https://deanthecoder.github.io/SmashVision/"><img src="https://img.shields.io/badge/%E2%96%B6%20Play%20in%20your%20browser%20%28coming%20soon%29-ff8426?style=flat" alt="Play SmashVision in your browser (coming soon)"></a>
+  <a href="https://deanthecoder.github.io/SmashVision/"><img src="https://img.shields.io/badge/%E2%96%B6%20Play%20in%20your%20browser-ff8426?style=flat" alt="Play SmashVision in your browser"></a>
   <a href="https://x.com/deanthecoder"><img src="https://img.shields.io/twitter/url/https/twitter.com/deanthecoder.svg?style=social&amp;label=Follow%20%40deanthecoder" alt="Follow @deanthecoder on X"></a>
   <a href="https://github.com/DeanTheCoder/SmashVision/stargazers"><img src="https://img.shields.io/github/stars/DeanTheCoder/SmashVision?style=social&amp;label=Star" alt="Star SmashVision on GitHub"></a>
+  <a href="https://github.com/DeanTheCoder/SmashVision/releases/latest"><img src="https://img.shields.io/badge/Releases-24292f?logo=github&amp;logoColor=white" alt="SmashVision releases"></a>
 </p>
 
 # SmashVision
@@ -39,6 +40,13 @@ Upgrades survive a lost life. Game over wipes the lot.
 
 ## How to play
 
+[Play in your browser](https://deanthecoder.github.io/SmashVision/) or [download SmashVision for Windows, Mac or Linux](https://github.com/DeanTheCoder/SmashVision/releases/latest).
+
+- **Browser** — Click **Play** to enable sound. Use a keyboard and mouse or a standard gamepad.
+- **Windows x64** — Run the installer or extract the portable ZIP.
+- **Mac** — Choose the Apple silicon or Intel disk image and drag SmashVision into Applications.
+- **Linux x64** — Extract the archive and run `./SmashVision` from the extracted directory.
+
 Choose Easy, Normal or Hard with Left and Right, then press Enter, click **Start Game** or press the bottom face button on your gamepad.
 
 You can plug in a controller while the game is running. Any twin-stick gamepad recognised by SDL should work. Generic USB controllers can also use the basic joystick controls, though button layouts may vary.
@@ -57,7 +65,7 @@ Leave the title screen alone for a few seconds to see the high scores and a demo
 
 ### If macOS blocks SmashVision on first launch
 
-Only follow these steps if you downloaded SmashVision from this project's GitHub Releases and trust the download.
+Only follow these steps if you downloaded SmashVision from [this project's GitHub Releases](https://github.com/DeanTheCoder/SmashVision/releases/latest) and trust the download.
 
 1. Try opening SmashVision from **Applications**.
 2. If macOS can't verify the developer or check the app for malicious software, dismiss the alert.

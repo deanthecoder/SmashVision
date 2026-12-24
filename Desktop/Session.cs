@@ -23,7 +23,7 @@ internal sealed class Session : IGameSession, IGamepadAim
     private readonly GameAudio m_audio;
     private readonly DroneAudio m_drones;
     private readonly MusicTrack m_ambience;
-    private readonly Dictionary<string, string> m_sounds;
+    private readonly Dictionary<string, string> m_sounds = new();
     private readonly Dictionary<string, int> m_voices = new();
     private readonly string[] m_intros = ["host-live", "host-contestant", "host-welcome", "host-fresh"];
     private int m_nextIntro;
@@ -52,22 +52,27 @@ internal sealed class Session : IGameSession, IGamepadAim
         m_game = new Arena(Random.Shared.Next(), demo);
         m_ready = !demo;
         if (!sound) return;
-        m_sounds = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "Resources", "Sfx"), "*.wav")
-            .ToDictionary(path => Path.GetFileNameWithoutExtension(path));
-        m_ambience = new MusicTrack(m_sounds["factory"], 0.42f) { LoopWholeTrack = true };
+        m_ambience = new MusicTrack(SoundPath("factory"), 0.42f) { LoopWholeTrack = true };
         m_audio = GameAudio.TryOpen();
         if (m_audio != null)
         {
-            m_drones = new DroneAudio(m_sounds["helper"], m_sounds["swarm"]);
+            m_drones = new DroneAudio(SoundPath("helper"), SoundPath("swarm"));
             m_game.Sound += Play;
         }
+    }
+
+    private string SoundPath(string name)
+    {
+        if (!m_sounds.TryGetValue(name, out var path))
+            m_sounds[name] = path = Path.Combine(AppContext.BaseDirectory, "Resources", "Sfx", name + ".wav");
+        return path;
     }
 
     private void Play(string effect, float pan)
     {
         if (effect.StartsWith("host-", StringComparison.Ordinal))
         {
-            m_audio.Play(m_sounds[effect], 0.5f, effect == "host-guest" ? 1 : 0.87f);
+            m_audio.Play(SoundPath(effect), 0.5f, effect == "host-guest" ? 1 : 0.87f);
             return;
         }
         float volume = effect switch
@@ -98,7 +103,7 @@ internal sealed class Session : IGameSession, IGamepadAim
         if (m_game.Host?.Speaking == true) volume *= 0.72f;
         int voice = m_voices[effect] = (m_voices.GetValueOrDefault(effect) + 1) % 4;
         float pitch = effect is "pickup" or "clear" or "reload" ? 1 : 0.95f + Random.Shared.NextSingle() * 0.1f;
-        m_audio.Play(m_sounds[effect], 0.1f + pan * 0.8f, volume, pitch, voice);
+        m_audio.Play(SoundPath(effect), 0.1f + pan * 0.8f, volume, pitch, voice);
     }
 
     public void SetKey(Key key, bool down) => Button(m_keys, key, down);

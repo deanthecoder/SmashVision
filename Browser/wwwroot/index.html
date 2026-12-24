@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SmashVision · DeanTheCoder</title>
+  <link rel="icon" href="./SmashTV.ico">
+  <style>
+    * {box-sizing:border-box}
+    body {background:#040509;color:#eee;margin:0;display:grid;place-items:center;height:100dvh;overflow:hidden}
+    main {position:relative;width:min(100vw,100dvh * 400 / 256);aspect-ratio:400/256;container-type:inline-size}
+    canvas,section {width:100%;height:100%;position:absolute;inset:0}
+    canvas {cursor:none;touch-action:none;outline:none}
+    main.crt::after {position:absolute;inset:0;content:"";pointer-events:none;
+      background:linear-gradient(#fff1,transparent 42%,#0005);background-size:100% calc(100% / 256);mix-blend-mode:overlay}
+    section {background:#090b0e url(./SmashVision.png) left center/105% 100% no-repeat;z-index:1}
+    footer {position:absolute;bottom:0;left:0;width:100%;padding:7% 0 3% 5%;
+      background:linear-gradient(transparent,#04060bf5);font:1.32cqw/1.65 monospace;letter-spacing:.03em;text-shadow:0 2px 4px #000}
+    button {cursor:pointer;font:bold 2.2cqw monospace;letter-spacing:.14em;padding:1.1cqw 3.4cqw;
+      border:1px solid #ffcf78;color:#180e06;background:#ff9c30;clip-path:polygon(0 0,100% 0,100% 76%,94% 100%,0 100%);
+      box-shadow:inset 0 -3px #bc520d}
+    button:hover,button:focus-visible {background:#ffbc59;outline:none}
+    button:disabled {background:#312821;color:#ffc477;cursor:wait}
+    p {margin:1.4cqw 0 0;color:#f2f4f9}
+    output {position:absolute;bottom:3%;right:3%;background:#150e0aeb;color:#ffbf7d;font:1.3cqw monospace;z-index:2}
+    @media(max-height:511px){main.crt::after{display:none}}
+  </style>
+</head>
+<body>
+  <main class="crt">
+    <canvas width="400" height="256" tabindex="0" aria-label="SmashVision twin-stick arcade game"></canvas>
+    <section aria-label="SmashVision">
+      <footer>
+        <button disabled>LOADING…</button>
+        <p>WASD to move · Mouse or arrows to fire · Twin-stick gamepad supported<br>P to pause · Alt / ⌘ + Enter for fullscreen · F2 for scanlines</p>
+      </footer>
+    </section>
+    <output hidden></output>
+  </main>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

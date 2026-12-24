@@ -9,7 +9,9 @@
 // THE SOFTWARE IS PROVIDED AS IS, WITHOUT WARRANTY OF ANY KIND.
 
 using System.Numerics;
+#if !BROWSER
 using Raylib_cs;
+#endif
 
 namespace SmashTV;
 
@@ -60,6 +62,25 @@ internal sealed class DroneAudio(string helper, string swarm) : IDisposable
         m_swarm.Dispose();
     }
 
+#if BROWSER
+    private sealed class Rotor(string path) : IDisposable
+    {
+        private readonly string m_name = Path.GetFileName(path);
+        private float m_gain;
+
+        public void Update(float gain, float x, float pitch, float blend)
+        {
+            if (gain == 0 && m_gain == 0) return;
+            m_gain = float.Lerp(m_gain, gain, blend);
+            if (gain == 0 && m_gain < 0.001f) m_gain = 0;
+            GameAudio.Loop(m_name, 0.1f + 0.8f * Math.Clamp(x / Screen.Width, 0, 1), m_gain, pitch);
+        }
+
+        // Web Audio pauses all voices together.
+        public void SetPaused(bool paused) { }
+        public void Dispose() => GameAudio.Loop(m_name, 0.5, 0, 1);
+    }
+#else
     private sealed class Rotor : IDisposable
     {
         private Music m_stream;
@@ -111,4 +132,5 @@ internal sealed class DroneAudio(string helper, string swarm) : IDisposable
             m_stream = default;
         }
     }
+#endif
 }

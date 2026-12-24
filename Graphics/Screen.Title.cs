@@ -11,7 +11,9 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using DTC.Core.Gaming;
+#if !BROWSER
 using SkiaSharp;
+#endif
 
 namespace SmashTV;
 
@@ -25,6 +27,9 @@ internal sealed partial class Screen
 
     private static int[] LoadTitle()
     {
+#if BROWSER
+        return BrowserGame.Image("title", Width, Height);
+#else
         // Leave the menu space on the left intact, cropping the far right shoulder.
         using var source = SKBitmap.Decode(Artwork.PathFor("SmashVision.png"));
         using var scaled = source.Resize(new SKImageInfo(420, Height, SKColorType.Bgra8888, SKAlphaType.Opaque),
@@ -33,6 +38,7 @@ internal sealed partial class Screen
         for (int y = 0; y < Height; y++)
             Marshal.Copy(scaled.GetPixels() + y * scaled.RowBytes, pixels, y * Width, Width);
         return pixels;
+#endif
     }
 
     public static int DifficultyButton(Vector2 point)

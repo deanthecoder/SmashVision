@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <DefineConstants>$(DefineConstants);BROWSER</DefineConstants>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <CompressionEnabled>false</CompressionEnabled>
+    <RunAOTCompilation Condition="'$(Configuration)' == 'Release'">true</RunAOTCompilation>
+    <Gaming>../DTC.Core/DTC.Core.Gaming</Gaming>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Game/*.cs;../Graphics/*.cs;../Desktop/*.cs" />
+    <Compile Include="$(Gaming)/Rendering/*.cs;$(Gaming)/FixedStepClock.cs;$(Gaming)/HighScoreTable.cs" />
+    <Compile Include="$(Gaming)/Audio/MusicTrack.cs;$(Gaming)/IGameSession.cs;$(Gaming)/Input/IGamepadAim.cs" />
+    <SpritePack Include="../Resources/Art/*.sprite" />
+    <EmbeddedResource Include="@(SpritePack->'$(IntermediateOutputPath)sprites/%(Filename)%(Extension)')" LogicalName="%(Filename)%(Extension)" />
+    <Content Include="../Resources/Art/SmashVision.png;../Resources/Art/SmashTV.ico" Link="wwwroot/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../Resources/Sfx/*.wav" Link="wwwroot/Sounds/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- The browser runtime has no BrotliStream. Expand only the local build intermediates. -->
+  <Target Name="ExpandSprites" BeforeTargets="PrepareForBuild">
+    <Exec Command="node expand.cjs &quot;$(IntermediateOutputPath)sprites&quot; @(SpritePack->'&quot;%(FullPath)&quot;', ' ')" />
+  </Target>
+</Project>

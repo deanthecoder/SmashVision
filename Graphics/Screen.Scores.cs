@@ -62,8 +62,7 @@ internal sealed partial class Screen
                 "UP/DOWN LETTER   LEFT BACK   FIRE NEXT", top + 222, 1, Label);
         }
         else
-            CentreText(game == null ? "FIRE TO RETURN TO TITLE" : game.State == Phase.Over ?
-                "FIRE TO CONTINUE    ESC FOR MENU" : "FIRE FOR MENU", top + 218, 1, Amber);
+            CentreText("FIRE TO RETURN TO TITLE", top + 218, 1, Amber);
         int fade = Fade(ticks, 15);
         for (int i = 0; i < Frame.Length; i++)
             Frame[i] = Blend(Frame[i], p.Pixels[i], fade);

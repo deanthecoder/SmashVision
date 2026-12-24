@@ -36,7 +36,9 @@ Or spend one chip on a **permanent drone**. It picks its own targets and fires w
 
 ![The Upgrade Station showing a single drone slot and three slots for each other upgrade](img/upgrade.png)
 
-Upgrades survive a lost life. Game over wipes the lot.
+Upgrades last until you lose your last life. Choose **Continue** and you get three more lives in the same room. Your score and stats reset, but any damage you've dealt to the boss sticks.
+
+Finish the circuit or choose **No** at the Continue prompt and you'll get to enter your initials if you made the top eight.
 
 ## How to play
 

@@ -34,7 +34,8 @@ internal sealed class Session : IGameSession, IGamepadAim
     private Vector2 m_stick;
     private Vector2? m_cursor;
     private bool m_pressed, m_paused, m_ready;
-    private bool? m_quit;
+    // Both dialogs put the choice to keep playing on the left.
+    private bool? m_endGame;
     private bool m_wasPaused;
     private Difficulty m_selection = Difficulty.Default;
     private TitleChoice m_titleChoice;
@@ -42,7 +43,8 @@ internal sealed class Session : IGameSession, IGamepadAim
     private double m_titleTime, m_idleTime, m_attractTime;
     private const double ScoresAfter = 10, DemoAfter = ScoresAfter + 6;
     private bool TitleScores => m_ready && m_idleTime >= ScoresAfter;
-    private bool EndScores => !m_ready && m_game.State is Phase.Over or Phase.Won;
+    private bool GameEnded => !m_ready && m_game.State is Phase.Over or Phase.Won;
+    private bool EndScores => GameEnded && !m_endGame.HasValue;
     private readonly HighScoreTable m_scores = new(
         new("DTC", 100000), new("SAL", 75000), new("CAM", 50000), new("MSH", 30000),
         new("LAV", 20000), new("ERC", 10000), new("NIK", 5000), new("ACK", 1000));
@@ -129,19 +131,23 @@ internal sealed class Session : IGameSession, IGamepadAim
             if (m_melt == null) ScoreButton(key);
             return;
         }
-        if (m_quit.HasValue)
+        if (m_endGame.HasValue)
         {
-            if (key is Key.Escape or Key.N) AnswerQuit(false);
-            else if (key == Key.Y) AnswerQuit(true);
+            bool offeringContinue = m_game.State == Phase.Over;
+            if (key is Key.Escape or Key.N) AnswerDialog(offeringContinue);
+            else if (key == Key.Y) AnswerDialog(!offeringContinue);
             else if (key is Key.Left or Key.A or Key.Right or Key.D)
-                m_quit = key is Key.Right or Key.D;
-            else if (key is Key.Enter or Key.Space or Key.LeftCtrl) AnswerQuit(m_quit.Value);
+            {
+                m_cursor = null;
+                m_endGame = key is Key.Right or Key.D;
+            }
+            else if (key is Key.Enter or Key.Space or Key.LeftCtrl) AnswerDialog(m_endGame.Value);
             return;
         }
         if (key == Key.Escape && !m_ready && m_melt == null)
         {
             m_wasPaused = m_paused;
-            m_quit = false;
+            m_endGame = false;
             Pause(true);
             return;
         }
@@ -221,11 +227,17 @@ internal sealed class Session : IGameSession, IGamepadAim
         else if (key is Key.R or Key.Escape) ReturnToMenu();
     }
 
-    private void AnswerQuit(bool quit)
+    private void AnswerDialog(bool endGame)
     {
-        m_quit = null;
-        Pause(!quit && m_wasPaused);
-        if (!quit) return;
+        m_endGame = null;
+        if (m_game.State == Phase.Over)
+        {
+            if (endGame) ShowScores();
+            else m_game.Continue();
+            return;
+        }
+        Pause(!endGame && m_wasPaused);
+        if (!endGame) return;
         DrawFrame();
         Melt(0.55);
         ReturnToMenu();
@@ -333,8 +345,7 @@ internal sealed class Session : IGameSession, IGamepadAim
         }
         if (m_ready) ChooseTitle(m_titleChoice);
         else if (m_scores.IsEditing) m_game.Play(m_scores.Confirm() ? "tallylock" : "tally");
-        else if (m_game.State == Phase.Over) m_game.Continue();
-        else if (m_game.State == Phase.Won) ReturnToMenu();
+        else if (EndScores) ReturnToMenu();
     }
 
     private void Pause(bool value)
@@ -346,12 +357,12 @@ internal sealed class Session : IGameSession, IGamepadAim
 
     public void Pointer(Vector2? position, bool pressed)
     {
-        if (m_quit.HasValue)
+        if (m_endGame.HasValue)
         {
-            if (position is { } p && Screen.QuitButton(p) is { } quit)
+            if (position is { } p && Screen.DialogButton(p) is { } endGame)
             {
-                if (position != m_cursor) m_quit = quit;
-                if (!m_pressed && pressed) AnswerQuit(quit);
+                if (position != m_cursor) m_endGame = endGame;
+                if (!m_pressed && pressed) AnswerDialog(endGame);
             }
             m_cursor = position;
             m_pressed = pressed;
@@ -432,7 +443,8 @@ internal sealed class Session : IGameSession, IGamepadAim
         if (m_paused) return;
         m_game.Host?.Update(elapsed);
         m_audio?.Update(m_ambience, elapsed, m_game.Host?.Speaking == true ? 0.7f : 1);
-        m_drones?.Update(m_game, !m_ready && !EndScores && m_melt == null && m_report == null && m_station == null, elapsed);
+        m_drones?.Update(m_game, !m_ready && !GameEnded && m_melt == null && m_report == null && m_station == null, elapsed);
+        if (m_endGame.HasValue) return;
         if (m_ready)
         {
             if (m_titleTime < Screen.RackTime && m_titleTime + elapsed >= Screen.RackTime)
@@ -501,7 +513,12 @@ internal sealed class Session : IGameSession, IGamepadAim
                 InterruptAttract();
                 break;
             }
-            if (m_game.State == Phase.Over) ShowScores();
+            if (m_game.State == Phase.Over)
+            {
+                m_endGame = false;
+                m_cursor = null;
+                break;
+            }
             else if (m_game.LeavingRoom)
             {
                 m_report = new RoundReport(m_game);
@@ -542,15 +559,15 @@ internal sealed class Session : IGameSession, IGamepadAim
     private void DrawFrame()
     {
         if (m_ready) m_screen.DrawTitle(m_selection, TitleScores ? null : m_cursor, (float)m_titleTime, m_titleChoice);
-        else m_screen.Draw(m_game, m_paused && !m_quit.HasValue, m_attract == null && !m_quit.HasValue ? m_cursor : null);
+        else m_screen.Draw(m_game, m_paused && !m_endGame.HasValue, m_attract == null && !m_endGame.HasValue ? m_cursor : null);
         if (TitleScores || EndScores)
         {
             int ticks = TitleScores ? (int)((m_idleTime - ScoresAfter) * Arena.ArcadeHz) : m_scoreTicks;
             m_screen.DrawScores(m_scores, TitleScores ? null : m_game, ticks);
         }
-        if ((!m_paused || m_quit.HasValue) && m_report != null) m_screen.DrawReport(m_report);
-        if ((!m_paused || m_quit.HasValue) && m_station != null) m_screen.DrawStation(m_game, m_station, m_quit.HasValue ? null : m_cursor);
-        if (m_quit is { } quit) m_screen.DrawQuit(quit, m_cursor);
+        if ((!m_paused || m_endGame.HasValue) && m_report != null) m_screen.DrawReport(m_report);
+        if ((!m_paused || m_endGame.HasValue) && m_station != null) m_screen.DrawStation(m_game, m_station, m_endGame.HasValue ? null : m_cursor);
+        if (m_endGame is { } endGame) m_screen.DrawConfirmation(endGame, m_game.State == Phase.Over, m_cursor);
         m_melt?.Draw(m_screen.Frame);
     }
 

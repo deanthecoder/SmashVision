@@ -63,7 +63,7 @@ internal sealed partial class Screen
     private void CentreText(string message, int y, int size, int color) =>
         m_panel.Text((Width - PixelFont.Default.MeasureText(message, size).Width + size) / 2, y, message, size, color);
 
-    public static bool? QuitButton(System.Numerics.Vector2 p) =>
+    public static bool? DialogButton(System.Numerics.Vector2 p) =>
         p.Y is < 129 or >= 155 ? null : p.X switch
         {
             >= 85 and < 195 => false,
@@ -71,25 +71,22 @@ internal sealed partial class Screen
             _ => null
         };
 
-    public void DrawQuit(bool quit, System.Numerics.Vector2? cursor)
+    public void DrawConfirmation(bool endGame, bool offeringContinue, System.Numerics.Vector2? cursor)
     {
         Panel(75, 112);
-        m_panel.Text(86, 90, "ABORT GAME", 3, White);
-        TextQuestionMark();
-        Button(85, "RESUME", !quit);
-        Button(205, "QUIT", quit);
-        CentreText("Y TO QUIT    ESC TO CANCEL", 170, 1, Label);
+        string heading = offeringContinue ? "CONTINUE" : "ABORT GAME";
+        m_panel.Text(86, 90, heading, 3, White);
+        m_panel.Text(86 + PixelFont.Default.MeasureText(heading, 3).Width, 90, "?", 3, White, font: Punctuation);
+        Button(85, offeringContinue ? "YES" : "RESUME", !endGame);
+        Button(205, offeringContinue ? "NO" : "QUIT", endGame);
+        if (offeringContinue)
+        {
+            m_panel.Text(93, 170, "3 LIVES / 0 POINTS", 1, Label);
+            m_panel.Text(233, 170, "HIGH SCORES", 1, Label);
+        }
+        else CentreText("Y TO QUIT    ESC TO CANCEL", 170, 1, Label);
         m_panel.Pixels.CopyTo(Frame, 0);
         DrawCursor(cursor);
-
-        void TextQuestionMark()
-        {
-            // The five-row font doesn't have a question mark.
-            m_panel.Rect(239, 90, 12, 3, White);
-            m_panel.Rect(248, 93, 3, 5, White);
-            m_panel.Rect(242, 96, 9, 3, White);
-            m_panel.Rect(242, 102, 3, 3, White);
-        }
 
         void Button(int x, string label, bool active)
         {

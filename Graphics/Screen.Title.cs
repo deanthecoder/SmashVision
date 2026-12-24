@@ -102,7 +102,7 @@ internal sealed partial class Screen
 
     private const int CodeSize = 74; // Two pixels per QR module, including the quiet zone.
     private int[] m_coffee;
-    private static readonly PixelFont Punctuation = new(4, 5, "!.", [0x44404, 0x00004]);
+    private static readonly PixelFont Punctuation = new(4, 5, "!.?", [0x44404, 0x00004, 0xe1604]);
 
     private static int[] LoadCoffee()
     {

@@ -244,7 +244,7 @@ internal sealed partial class Arena
         BossDeath = 0;
         m_bossDefeated = true;
         m_roomStats.Kills++;
-        Award(100000);
+        Award(25000);
         Enemies.Remove(boss);
         Explode(boss.Position);
         return true;

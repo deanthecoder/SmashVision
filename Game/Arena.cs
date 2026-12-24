@@ -83,6 +83,7 @@ internal sealed partial class Arena
     {
         if (State != Phase.Over) return;
         Lives = 3;
+        m_completed = m_roomStats = default;
         DisplayedScore = Score = 0;
         ScoreGlow = 0;
         State = Phase.Dying;
